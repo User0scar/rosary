@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Holy Rosary</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --gold: #D4AF37; }
+    body {
+      font-family: 'Manrope', system-ui, sans-serif;
+      background: #050505;
+      color: #F8F8F8;
+      overflow-x: hidden;
+    }
+    .font-serif { font-family: 'Playfair Display', Georgia, serif; }
+
+    .glass {
+      background: rgba(17, 17, 17, 0.85);
+      backdrop-filter: blur(20px);
+    }
+
+    .mystery-card {
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .mystery-card:hover {
+      transform: translateY(-12px);
+      box-shadow: 0 30px 40px -15px rgba(212, 175, 55, 0.15);
+    }
+
+    #particles {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.2;
+    }
+
+    .prayer-text {
+      font-size: 1.25rem;
+      line-height: 1.85;
+    }
+
+    .fade-enter-active {
+      animation: fadeSlide 0.6s ease forwards;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(40px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .video-container {
+      position: relative;
+      padding-top: 56.25%;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.5);
+    }
+    .video-container iframe {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-12 relative">
+  <canvas id="particles"></canvas>
+  <div id="root" class="relative z-10"></div>
+
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/babel-standalone/babel.min.js"></script>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    // Full Prayers
+    const PRAYERS = {
+      signOfCross: { name: "Sign of the Cross", text: "In the name of the Father, and of the Son, and of the Holy Spirit. Amen." },
+      apostlesCreed: { name: "Apostles' Creed", text: "I believe in God, the Father Almighty, Creator of Heaven and earth, and in Jesus Christ, His only Son, Our Lord, Who was conceived by the Holy Spirit, born of the Virgin Mary, suffered under Pontius Pilate, was crucified, died, and was buried. He descended into Hell; on the third day He rose again from the dead; He ascended into Heaven, and sits at the right hand of God, the Father Almighty; from thence He shall come to judge the living and the dead. I believe in the Holy Spirit, the Holy Catholic Church, the communion of Saints, the forgiveness of sins, the resurrection of the body, and life everlasting. Amen." },
+      ourFather: { name: "Our Father", text: "Our Father, Who art in Heaven, hallowed be Thy Name. Thy Kingdom come, Thy Will be done, on earth as it is in Heaven. Give us this day our daily bread, and forgive us our trespasses, as we forgive those who trespass against us. And lead us not into temptation, but deliver us from evil. Amen." },
+      hailMary: { name: "Hail Mary", text: "Hail Mary, full of grace, the Lord is with thee. Blessed art thou among women, and blessed is the fruit of thy womb, Jesus. Holy Mary, Mother of God, pray for us sinners, now and at the hour of our death. Amen." },
+      gloryBe: { name: "Glory Be", text: "Glory be to the Father, and to the Son, and to the Holy Spirit. As it was in the beginning, is now, and ever shall be, world without end. Amen." },
+      fatimaPrayer: { name: "Fatima Prayer", text: "O my Jesus, forgive us our sins, save us from the fires of Hell, lead all souls to Heaven, especially those in most need of Thy mercy. Amen." },
+      hailHolyQueen: { name: "Hail Holy Queen", text: "Hail, Holy Queen, Mother of Mercy, our life, our sweetness and our hope. To thee do we cry, poor banished children of Eve. To thee do we send up our sighs, mourning and weeping in this valley of tears. Turn then, most gracious Advocate, thine eyes of mercy toward us, and after this our exile, show unto us the blessed fruit of thy womb, Jesus. O clement, O loving, O sweet Virgin Mary. Pray for us, O Holy Mother of God, that we may be made worthy of the promises of Christ. Amen." },
+      finalPrayer: { name: "Final Prayer", text: "Let us pray. O God, whose Only Begotten Son, by His life, Death, and Resurrection, has purchased for us the rewards of eternal life, grant, we beseech Thee, that while meditating on these mysteries of the most holy Rosary of the Blessed Virgin Mary, we may imitate what they contain and obtain what they promise, through the same Christ Our Lord. Amen." }
+    };
+
+    const MYSTERIES = {
+      joyful: {
+        name: "Joyful Mysteries",
+        days: "Monday & Saturday",
+        color: "#FCD34D",
+        video: "ecnbdl6Lhnc",
+        mysteries: [
+          { name: "The Annunciation", fruit: "Humility", description: "The Angel Gabriel announces to Mary that she will conceive the Son of God." },
+          { name: "The Visitation", fruit: "Love of Neighbor", description: "Mary visits her cousin Elizabeth." },
+          { name: "The Nativity", fruit: "Poverty of Spirit", description: "Jesus is born in Bethlehem." },
+          { name: "The Presentation", fruit: "Obedience", description: "Jesus is presented in the Temple." },
+          { name: "Finding in the Temple", fruit: "Joy in Finding Jesus", description: "Jesus is found teaching in the Temple." }
+        ]
+      },
+      sorrowful: {
+        name: "Sorrowful Mysteries",
+        days: "Tuesday & Friday",
+        color: "#9CA3AF",
+        video: "fucgiDu-Fd0",
+        mysteries: [
+          { name: "The Agony in the Garden", fruit: "Sorrow for Sin", description: "Jesus prays in the Garden of Gethsemane." },
+          { name: "The Scourging at the Pillar", fruit: "Mortification", description: "Jesus is scourged at the pillar." },
+          { name: "The Crowning with Thorns", fruit: "Courage", description: "Jesus is crowned with thorns." },
+          { name: "The Carrying of the Cross", fruit: "Patience", description: "Jesus carries His Cross." },
+          { name: "The Crucifixion", fruit: "Perseverance", description: "Jesus is crucified and dies for us." }
+        ]
+      },
+      glorious: {
+        name: "Glorious Mysteries",
+        days: "Wednesday & Sunday",
+        color: "#FDBA74",
+        video: "5oZ7BQHAIbA",
+        mysteries: [
+          { name: "The Resurrection", fruit: "Faith", description: "Jesus rises from the dead." },
+          { name: "The Ascension", fruit: "Hope", description: "Jesus ascends into Heaven." },
+          { name: "The Descent of the Holy Spirit", fruit: "Love of God", description: "The Holy Spirit descends upon the Apostles." },
+          { name: "The Assumption", fruit: "Grace of a Happy Death", description: "Mary is assumed into Heaven." },
+          { name: "The Coronation", fruit: "Trust in Mary", description: "Mary is crowned Queen of Heaven." }
+        ]
+      },
+      luminous: {
+        name: "Luminous Mysteries",
+        days: "Thursday",
+        color: "#FEF08A",
+        video: "edE3Ku5U_F0",
+        mysteries: [
+          { name: "The Baptism in the Jordan", fruit: "Openness to the Holy Spirit", description: "Jesus is baptized by John." },
+          { name: "The Wedding at Cana", fruit: "To Jesus through Mary", description: "Jesus performs His first miracle." },
+          { name: "The Proclamation of the Kingdom", fruit: "Repentance", description: "Jesus proclaims the Kingdom of God." },
+          { name: "The Transfiguration", fruit: "Desire for Holiness", description: "Jesus is transfigured before the Apostles." },
+          { name: "The Institution of the Eucharist", fruit: "Adoration", description: "Jesus institutes the Holy Eucharist." }
+        ]
+      }
+    };
+
+    const generateRosarySequence = (mysteryKey) => {
+      const mystery = MYSTERIES[mysteryKey];
+      let seq = [];
+
+      seq.push({ type: 'prayer', prayer: PRAYERS.signOfCross, section: 'Opening' });
+      seq.push({ type: 'prayer', prayer: PRAYERS.apostlesCreed, section: 'Opening' });
+      seq.push({ type: 'prayer', prayer: PRAYERS.ourFather, section: 'Opening' });
+      for (let i = 0; i < 3; i++) {
+        seq.push({ type: 'prayer', prayer: PRAYERS.hailMary, section: 'Opening', note: ['For Faith', 'For Hope', 'For Charity'][i] });
+      }
+      seq.push({ type: 'prayer', prayer: PRAYERS.gloryBe, section: 'Opening' });
+
+      mystery.mysteries.forEach((m, i) => {
+        seq.push({ type: 'mystery', mystery: m, decadeNumber: i + 1 });
+        seq.push({ type: 'prayer', prayer: PRAYERS.ourFather, section: `Decade ${i+1}`, decadeNumber: i+1 });
+        for (let j = 0; j < 10; j++) {
+          seq.push({ type: 'prayer', prayer: PRAYERS.hailMary, section: `Decade ${i+1}`, beadNumber: j+1, decadeNumber: i+1 });
+        }
+        seq.push({ type: 'prayer', prayer: PRAYERS.gloryBe, section: `Decade ${i+1}`, decadeNumber: i+1 });
+        seq.push({ type: 'prayer', prayer: PRAYERS.fatimaPrayer, section: `Decade ${i+1}`, decadeNumber: i+1 });
+      });
+
+      seq.push({ type: 'prayer', prayer: PRAYERS.hailHolyQueen, section: 'Closing' });
+      seq.push({ type: 'prayer', prayer: PRAYERS.finalPrayer, section: 'Closing' });
+      seq.push({ type: 'prayer', prayer: PRAYERS.signOfCross, section: 'Closing' });
+
+      return seq;
+    };
+
+    const getTodaysMystery = () => {
+      const day = new Date().getDay();
+      const map = ['glorious','joyful','sorrowful','glorious','luminous','sorrowful','joyful'];
+      return map[day];
+    };
+
+    const RosaryApp = () => {
+      const [selectedMystery, setSelectedMystery] = useState(null);
+      const [mode, setMode] = useState('guided');
+      const [currentIndex, setCurrentIndex] = useState(0);
+
+      const sequence = selectedMystery ? generateRosarySequence(selectedMystery) : [];
+      const currentItem = sequence[currentIndex] || {};
+      const isFirst = currentIndex === 0;
+      const isLast = currentIndex === sequence.length - 1;
+      const mysteryData = selectedMystery ? MYSTERIES[selectedMystery] : null;
+
+      const goNext = () => !isLast && setCurrentIndex(i => i + 1);
+      const goPrev = () => !isFirst && setCurrentIndex(i => i - 1);
+
+      useEffect(() => {
+        const handleKey = (e) => {
+          if (mode === 'guided') {
+            if (e.key === 'ArrowRight' || e.key === ' ') goNext();
+            if (e.key === 'ArrowLeft') goPrev();
+          }
+        };
+        window.addEventListener('keydown', handleKey);
+        return () => window.removeEventListener('keydown', handleKey);
+      }, [currentIndex, mode]);
+
+      const handleSelect = (key) => {
+        setSelectedMystery(key);
+        setCurrentIndex(0);
+      };
+
+      const handleBack = () => {
+        setSelectedMystery(null);
+        setCurrentIndex(0);
+      };
+
+      // Golden Particles
+      useEffect(() => {
+        const canvas = document.getElementById('particles');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        const resize = () => {
+          canvas.width = window.innerWidth;
+          canvas.height = window.innerHeight;
+        };
+        resize();
+        window.addEventListener('resize', resize);
+
+        class Particle {
+          constructor() {
+            this.x = Math.random() * canvas.width;
+            this.y = Math.random() * canvas.height;
+            this.size = Math.random() * 2.2 + 0.5;
+            this.speedX = Math.random() * 0.5 - 0.25;
+            this.speedY = Math.random() * 0.5 - 0.25;
+          }
+          update() {
+            this.x += this.speedX;
+            this.y += this.speedY;
+            if (this.x < 0 || this.x > canvas.width) this.speedX *= -1;
+            if (this.y < 0 || this.y > canvas.height) this.speedY *= -1;
+          }
+          draw() {
+            ctx.fillStyle = '#D4AF37';
+            ctx.globalAlpha = 0.5;
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        for (let i = 0; i < 80; i++) particles.push(new Particle());
+
+        const animate = () => {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          particles.forEach(p => { p.update(); p.draw(); });
+          requestAnimationFrame(animate);
+        };
+        animate();
+      }, []);
+
+      return React.createElement('div', { className: "min-h-screen relative" },
+
+        // Header
+        React.createElement('header', { className: "fixed top-0 left-0 right-0 z-50 glass border-b border-white/10" },
+          React.createElement('div', { className: "max-w-4xl mx-auto px-6 py-5 flex justify-between items-center" },
+            React.createElement('div', { className: "flex items-center gap-3" },
+              selectedMystery && React.createElement('button', { onClick: handleBack, className: "text-3xl hover:text-amber-400 transition-colors" }, "←"),
+              React.createElement('h1', { className: "font-serif text-3xl tracking-tight" }, "Holy Rosary")
+            ),
+            selectedMystery && React.createElement('div', { className: "flex bg-zinc-900 rounded-full p-1" },
+              React.createElement('button', {
+                onClick: () => setMode('guided'),
+                className: `px-6 py-2 rounded-full text-sm transition-all ${mode === 'guided' ? 'bg-amber-400 text-black font-medium' : 'text-white/70'}`
+              }, "Guided"),
+              React.createElement('button', {
+                onClick: () => setMode('videos'),
+                className: `px-6 py-2 rounded-full text-sm transition-all ${mode === 'videos' ? 'bg-amber-400 text-black font-medium' : 'text-white/70'}`
+              }, "Videos")
+            )
+          )
+        ),
+
+        // Modern Mystery Selection
+        !selectedMystery && React.createElement('div', { className: "max-w-4xl mx-auto px-6 pt-28 pb-20" },
+          React.createElement('div', { className: "text-center mb-16" },
+            React.createElement('h2', { className: "font-serif text-6xl text-transparent bg-clip-text bg-gradient-to-br from-amber-200 via-amber-300 to-yellow-400" }, "The Holy Rosary"),
+            React.createElement('p', { className: "mt-4 text-white/60 text-lg" }, "Choose the mysteries you wish to contemplate")
+          ),
+          React.createElement('div', { className: "grid md:grid-cols-2 gap-6" },
+            Object.entries(MYSTERIES).map(([key, m]) => {
+              const isToday = key === getTodaysMystery();
+              return React.createElement('button', {
+                key,
+                onClick: () => handleSelect(key),
+                className: "mystery-card group p-8 rounded-3xl bg-zinc-900 border border-white/5 hover:border-amber-400/30 text-left"
+              },
+                React.createElement('div', { className: "flex justify-between items-start mb-6" },
+                  React.createElement('h3', {
+                    className: "font-serif text-3xl transition-colors group-hover:text-amber-400",
+                    style: { color: m.color }
+                  }, m.name),
+                  isToday && React.createElement('span', {
+                    className: "text-xs px-4 py-1.5 bg-amber-400/10 text-amber-400 rounded-full font-medium"
+                  }, "Today")
+                ),
+                React.createElement('p', { className: "text-white/50 text-sm" }, m.days)
+              );
+            })
+          )
+        ),
+
+        // Guided Mode
+        selectedMystery && mode === 'guided' && React.createElement('div', { className: "max-w-2xl mx-auto px-6 pt-24" },
+          React.createElement('div', { className: "text-center mb-10" },
+            React.createElement('p', { className: "text-amber-400 tracking-widest" }, mysteryData.days),
+            React.createElement('h2', { className: "font-serif text-4xl", style: {color: mysteryData.color} }, mysteryData.name)
+          ),
+          React.createElement('div', { key: currentIndex, className: "min-h-[60vh] flex items-center fade-enter-active" },
+            currentItem.type === 'mystery' ?
+              React.createElement('div', { className: "text-center px-4" },
+                React.createElement('p', { className: "text-amber-400 text-sm tracking-widest mb-3" }, `MYSTERY ${currentItem.decadeNumber}`),
+                React.createElement('h3', { className: "font-serif text-4xl mb-6" }, currentItem.mystery.name),
+                React.createElement('p', { className: "text-white/70 text-lg" }, currentItem.mystery.description),
+                React.createElement('p', { className: "mt-8 text-amber-400/70" }, `Fruit: ${currentItem.mystery.fruit}`)
+              ) :
+              React.createElement('div', { className: "px-4" },
+                React.createElement('h3', { className: "font-serif text-3xl text-center mb-8" }, currentItem.prayer.name),
+                currentItem.note && React.createElement('p', { className: "text-amber-400 text-center mb-6" }, currentItem.note),
+                React.createElement('p', { className: "prayer-text text-center text-white/90" }, currentItem.prayer.text)
+              )
+          ),
+          React.createElement('div', { className: "flex justify-center gap-4 mt-12" },
+            React.createElement('button', { onClick: goPrev, disabled: isFirst, className: "px-8 py-4 rounded-2xl border border-white/20 disabled:opacity-40 hover:bg-white/5" }, "← Previous"),
+            React.createElement('button', { onClick: goNext, disabled: isLast, className: "px-12 py-4 rounded-2xl bg-amber-400 text-black font-semibold disabled:opacity-50 hover:scale-105 transition" }, isLast ? "Complete Rosary" : "Next →")
+          )
+        ),
+
+        // Videos Mode
+        selectedMystery && mode === 'videos' && React.createElement('div', { className: "max-w-4xl mx-auto px-6 pt-28" },
+          React.createElement('div', { className: "text-center mb-10" },
+            React.createElement('h2', { className: "font-serif text-5xl", style: {color: mysteryData.color} }, mysteryData.name),
+            React.createElement('p', { className: "text-white/60 mt-2" }, "Guided Video Meditation")
+          ),
+          React.createElement('div', { className: "video-container" },
+            React.createElement('iframe', {
+              src: `https://www.youtube.com/embed/${mysteryData.video}?autoplay=1&rel=0`,
+              allow: "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture",
+              allowFullScreen: true
+            })
+          ),
+          React.createElement('div', { className: "mt-8 text-center" },
+            React.createElement('img', {
+              src: `https://img.youtube.com/vi/${mysteryData.video}/hqdefault.jpg`,
+              className: "rounded-xl mx-auto shadow-2xl border border-white/10",
+              alt: "Thumbnail"
+            })
+          )
+        )
+      );
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(React.createElement(RosaryApp));
+  </script>
+</body>
+</html>
